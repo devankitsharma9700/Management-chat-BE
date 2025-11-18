@@ -7,6 +7,10 @@ const ChatRoom = sequelize.define("ChatRoom", {
     defaultValue: DataTypes.UUIDV4,
     primaryKey: true
   },
+  name: {
+    type: DataTypes.STRING,
+    allowNull: true
+  },
   isGroup: {
     type: DataTypes.BOOLEAN,
     defaultValue: false

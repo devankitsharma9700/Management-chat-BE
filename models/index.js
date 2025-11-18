@@ -1,17 +1,39 @@
-const User = require("./User");
+const sequelize = require("../config/db");
+
+// Import models (no function calls)
+const User = require("./user");
 const ChatRoom = require("./ChatRoom");
 const Participant = require("./Participant");
 const Message = require("./Message");
 
-// ChatRoom → Messages
-ChatRoom.hasMany(Message, { foreignKey: "ChatRoomId" });
-Message.belongsTo(ChatRoom, { foreignKey: "ChatRoomId" });
+// =====================
+// DEFINE ASSOCIATIONS
+// =====================
 
-// ChatRoom → Users (via Participant)
+// ChatRoom → Participants
+ChatRoom.hasMany(Participant, { foreignKey: "ChatRoomId" });
+Participant.belongsTo(ChatRoom, { foreignKey: "ChatRoomId" });
+
+// User → Participants
+User.hasMany(Participant, { foreignKey: "UserId" });
+Participant.belongsTo(User, { foreignKey: "UserId" });
+
+// ChatRoom ↔ Users (many-to-many)
 ChatRoom.belongsToMany(User, { through: Participant, foreignKey: "ChatRoomId" });
 User.belongsToMany(ChatRoom, { through: Participant, foreignKey: "UserId" });
 
-// DO NOT duplicate the 'sender' alias here
-// Already defined in Message.js
+// Message → ChatRoom
+Message.belongsTo(ChatRoom, { foreignKey: "ChatRoomId" });
+ChatRoom.hasMany(Message, { foreignKey: "ChatRoomId" });
 
-module.exports = { User, ChatRoom, Participant, Message };
+// Message → User (sender)
+Message.belongsTo(User, { foreignKey: "senderId", as: "sender" });
+User.hasMany(Message, { foreignKey: "senderId" });
+
+module.exports = {
+  sequelize,
+  User,
+  ChatRoom,
+  Participant,
+  Message,
+};

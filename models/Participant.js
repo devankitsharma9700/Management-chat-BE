@@ -6,6 +6,14 @@ const Participant = sequelize.define("Participant", {
     type: DataTypes.UUID,
     defaultValue: DataTypes.UUIDV4,
     primaryKey: true
+  },
+  ChatRoomId: {
+    type: DataTypes.UUID,
+    allowNull: false
+  },
+  UserId: {
+    type: DataTypes.UUID,
+    allowNull: false
   }
 });
 

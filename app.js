@@ -10,28 +10,21 @@ const http = require("http");
 const { Server } = require("socket.io");
 const jwt = require("jsonwebtoken");
 
-// Initialize
 const app = express();
 app.use(cors());
 app.use(express.json());
-
-// Rate limiters
-const { generalLimiter, authLimiter } = require("./middleware/rateLimiter");
-app.use(generalLimiter);
-app.use("/api/login", authLimiter);
-app.use("/api/register", authLimiter);
 
 // REST Routes
 app.use("/api", userRoutes);
 app.use("/api/chat", chatRoutes);
 
-// Create HTTP + Socket Server
+// Create server
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: { origin: "*" }
 });
 
-// Middleware for socket auth
+// Auth for sockets
 io.use((socket, next) => {
   try {
     const token = socket.handshake.auth.token;
@@ -43,21 +36,39 @@ io.use((socket, next) => {
   }
 });
 
-// WebSocket Events
+// SOCKET EVENTS
 io.on("connection", (socket) => {
   console.log("User connected:", socket.user.id);
 
+  // JOIN A ROOM
   socket.on("join_room", (roomId) => {
     socket.join(roomId);
+    console.log(`User ${socket.user.id} joined room ${roomId}`);
   });
 
+  // TYPING INDICATOR
+  socket.on("typing", (roomId) => {
+    socket.to(roomId).emit("typing", {
+      userId: socket.user.id
+    });
+  });
+
+  socket.on("stop_typing", (roomId) => {
+    socket.to(roomId).emit("stop_typing", {
+      userId: socket.user.id
+    });
+  });
+
+  // SEND MESSAGE
   socket.on("send_message", (data) => {
-    io.to(data.roomId).emit("receive_message", {
+    const msg = {
       senderId: socket.user.id,
       roomId: data.roomId,
       content: data.content,
       createdAt: new Date()
-    });
+    };
+
+    io.to(data.roomId).emit("receive_message", msg);
   });
 
   socket.on("disconnect", () => {
@@ -65,9 +76,8 @@ io.on("connection", (socket) => {
   });
 });
 
-// Start server
+// Start
 const PORT = process.env.PORT || 5000;
-
 sequelize.sync().then(() => {
   server.listen(PORT, () =>
     console.log(`Server running on port ${PORT}`)
